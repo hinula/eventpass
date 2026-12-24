@@ -1,0 +1,31 @@
+services:
+  app:
+    build: .
+    ports: ["8080:80"]
+    volumes: ["./app:/var/www/html"]
+    environment:
+      DB_HOST: db
+      DB_NAME: eventpass
+      DB_USER: eventpass_user
+      DB_PASS: eventpass_pass
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: eventpass
+      MYSQL_USER: eventpass_user
+      MYSQL_PASSWORD: eventpass_pass
+      MYSQL_ROOT_PASSWORD: root_dev_pass
+    ports: ["3307:3306"]
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD","mysqladmin","ping","-h","localhost","-proot_dev_pass"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+volumes:
+  mysql_data:
