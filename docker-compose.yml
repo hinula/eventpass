@@ -1,0 +1,49 @@
+services:
+  frontend:
+    build: ./frontend
+    container_name: eventpass-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    container_name: eventpass-backend
+    ports:
+      - "8080:80"
+    volumes:
+      - ./backend/app:/var/www/html
+    environment:
+      DB_HOST: db
+      DB_NAME: eventpass
+      DB_USER: eventpass_user
+      DB_PASS: eventpass_pass
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: mysql:8.0
+    container_name: eventpass-db
+    environment:
+      MYSQL_DATABASE: eventpass
+      MYSQL_USER: eventpass_user
+      MYSQL_PASSWORD: eventpass_pass
+      MYSQL_ROOT_PASSWORD: root_dev_pass
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./backend/database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot_dev_pass"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  mysql_data:
