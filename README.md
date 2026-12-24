@@ -1,139 +1,163 @@
-# EventPass – Etkinlik Yönetimi ve QR Bilet Doğrulama
 
-Web Programlama dersi için hazırlanmış iki kişilik full-stack proje. Frontend HTML/CSS/JavaScript; backend PHP 8.2 REST API; veritabanı MySQL 8; yerel çalışma Docker Compose; frontend yayını Vercel.
+# EventPass – Etkinlik Yönetimi ve QR Kodlu Bilet Doğrulama Sistemi
 
-## 1. Projenin gereksinimleri
+## Proje Hakkında
 
-- Katılımcı kayıt/giriş sistemi.
-- Yönetici tarafından etkinlik oluşturma ve kontenjan belirleme.
-- Katılımcının etkinliğe kayıt olup tekil bilet alması.
-- Her bilet için 256-bit kriptografik rastgele token ve QR kod.
-- Kontenjan aşımını engelleyen transaction + `SELECT ... FOR UPDATE`.
-- Görevli/yönetici için QR tarama ve bilet doğrulama API'sı.
-- Kullanılmış biletin tekrar girişte reddedilmesi.
+EventPass, etkinliklerin yönetilmesini, katılımcı kayıtlarının alınmasını ve QR kodlu biletlerin dijital ortamda doğrulanmasını sağlayan web tabanlı bir etkinlik yönetim sistemidir.
 
-## 2. Yerel ortamda çalıştırma (hocaya canlı demo)
+Projenin temel amacı, etkinlik kayıt ve giriş süreçlerini kolaylaştırmak, bilet işlemlerini dijitalleştirmek ve güvenli bir doğrulama mekanizması oluşturmaktır.
 
-Gereksinim: Docker Desktop çalışır durumda olsun.
+EventPass ile kullanıcılar etkinlikleri görüntüleyebilir, etkinliklere kayıt olabilir ve kendilerine özel oluşturulan QR kodlu biletleri kullanabilir. Yetkili kişiler ise bu biletleri sistem üzerinden doğrulayabilir.
 
-1. Proje klasöründe `.env.example` dosyasını `.env` olarak kopyalayın.
-2. `.env` içindeki DB parolalarını ve APP_KEY değerini değiştirin. APP_KEY 64 adet hexadecimal karakter olmalıdır.
-3. Terminali proje kökünde açın ve çalıştırın:
+## Temel Özellikler
 
-```bash
-docker compose up -d --build
-```
+- **Etkinlik Yönetimi:** Etkinliklerin oluşturulması ve yönetilmesi.
+- **Katılımcı Kaydı:** Kullanıcıların etkinliklere kayıt olabilmesi.
+- **Benzersiz Bilet Üretimi:** Her katılımcı için benzersiz bir bilet belirteci (token) oluşturulması.
+- **QR Kod Oluşturma:** Bilet bilgilerinin QR kod aracılığıyla temsil edilmesi.
+- **Kontenjan Yönetimi:** Etkinlik kapasitesinin kontrol edilmesi ve kontenjan dolduğunda yeni kayıtların engellenmesi.
+- **Bilet Doğrulama API'sı:** QR kod üzerinden alınan bilet bilgilerinin sunucu tarafında doğrulanması.
+- **Tek Kullanımlık Bilet:** Daha önce kullanılmış biletlerin tekrar kullanılmasının engellenmesi.
 
-4. Açın:
-   - Frontend: http://localhost:3000
-   - API sağlık kontrolü: http://localhost:8080/api/health.php
+## Kullanılan Teknolojiler
 
-İlk kurulumda MySQL şeması otomatik yüklenir. Veritabanı verileri `mysql_data` Docker volume içinde saklanır.
+| Teknoloji | Kullanım Alanı |
+|---|---|
+| HTML, CSS, JavaScript | Frontend |
+| PHP | Backend |
+| MySQL | Veritabanı |
+| Docker | Uygulamanın konteyner ortamında çalıştırılması |
+| Docker Compose | Servislerin birlikte yönetilmesi |
+| Vercel | Frontend dağıtımı |
+| Git ve GitHub | Sürüm kontrolü ve kaynak kod yönetimi |
 
-### İlk admin ve görevli hesabı oluşturma
+## Sistem Mimarisi
 
-Önce web arayüzünden normal bir katılımcı hesabı oluşturun. Ardından:
+EventPass üç temel bileşenden oluşmaktadır:
 
-```bash
-docker compose exec db mysql -ueventpass_user -p eventpass
-```
+1. **Frontend:** Kullanıcıların etkinlikleri görüntülediği, kayıt işlemlerini gerçekleştirdiği ve biletlerini görüntülediği arayüzdür.
+2. **Backend:** Kullanıcı isteklerini işleyen, etkinlik ve kontenjan kontrollerini gerçekleştiren, bilet oluşturan ve doğrulayan sunucu tarafıdır.
+3. **Veritabanı:** Etkinliklere, katılımcılara ve biletlere ait bilgilerin saklandığı MySQL veritabanıdır.
 
-`.env` içindeki DB_PASS değerini girin. SQL konsolunda kendi e-postanızı kullanın:
+Frontend, API istekleri aracılığıyla backend ile iletişim kurar. Backend ise gerekli işlemleri gerçekleştirerek veritabanı ile etkileşime geçer.
 
-```sql
-UPDATE users SET role='admin' WHERE email='admin@example.com';
-UPDATE users SET role='staff' WHERE email='staff@example.com';
-```
+## Kurulum ve Çalıştırma
 
-Rol değişikliğinden sonra ilgili kullanıcı çıkış yapıp tekrar giriş yapmalıdır.
+Projeyi kendi bilgisayarınızda çalıştırmak için aşağıdaki adımları takip edebilirsiniz.
 
-## 3. Vercel'e frontend dağıtımı
+### Gereksinimler
 
-Backend PHP olduğu için Vercel'e PHP backend yüklemiyoruz. Vercel yalnızca statik frontend'i yayınlar; PHP API ve MySQL Docker çalışan bir sunucuda kalır.
+Kuruluma başlamadan önce aşağıdaki araçların bilgisayarınızda yüklü olması gerekir:
 
-1. GitHub deposunu Vercel'e import edin.
-2. Root Directory olarak `frontend` seçin.
-3. Build Command: `npm run build`
-4. Output Directory: `dist`
-5. Environment Variable ekleyin:
-   - `EVENTPASS_API_URL` = `https://API-SUNUCU-ADRESINIZ/api`
-6. Deploy edin.
+- Git
+- Docker Desktop
+- Docker Compose
 
-Canlı frontend'den API'ye erişim için backend'in internet üzerinden HTTPS ile erişilebilir olması gerekir. Docker backend'i HTTPS sağlayan bir VPS/reverse proxy üzerinde çalıştırın. Backend `.env` ayarları:
+### 1. Projeyi Bilgisayara İndirme
 
-```env
-APP_ALLOWED_ORIGINS=https://SIZIN-VERCEL-DOMAININIZ.vercel.app
-SESSION_SAMESITE=None
-APP_COOKIE_SECURE=true
-```
-
-`SESSION_SAMESITE=None` yalnızca HTTPS ile kullanılmalıdır. Tarayıcıların üçüncü taraf çerez kısıtlamaları nedeniyle en sorunsuz canlı kurulum, frontend ve API'yi aynı ana alan adının alt alan adlarında kullanmaktır (ör. `eventpass.ornek.com` ve `api.ornek.com`).
-
-> Yerel Docker demo için `.env.example` içindeki Lax/false ayarları uygundur. Canlı sunucuda örnek APP_KEY ve parolaları kesinlikle kullanmayın.
-
-## 4. API uç noktaları
-
-Tüm yanıtlar JSON biçimindedir. POST istekleri `X-CSRF-Token` başlığı ister. Oturum cookie tabanlıdır.
-
-| Method | Endpoint | Yetki | Açıklama |
-|---|---|---|---|
-| GET | `/api/health.php` | Herkes | API/DB sağlık kontrolü |
-| GET | `/api/auth/me.php` | Herkes | Oturum ve CSRF tokenı |
-| POST | `/api/auth/register.php` | Herkes | Katılımcı kaydı |
-| POST | `/api/auth/login.php` | Herkes | Giriş |
-| POST | `/api/auth/logout.php` | Giriş | Çıkış |
-| GET | `/api/events/list.php` | Herkes | Etkinlikleri listele |
-| POST | `/api/events/create.php` | Admin | Etkinlik oluştur |
-| POST | `/api/registrations/create.php` | Katılımcı | Etkinliğe kayıt ve bilet üretimi |
-| GET | `/api/tickets/mine.php` | Giriş | Kullanıcının biletleri |
-| POST | `/api/verify-ticket.php` | Staff/Admin | QR token doğrulama ve giriş kaydı |
-| GET | `/api/admin/tickets.php` | Admin | Tüm biletleri listele |
-
-### QR doğrulama örneği
-
-```http
-POST /api/verify-ticket.php
-Content-Type: application/json
-X-CSRF-Token: <auth/me.php veya login yanıtındaki csrf>
-
-{"token":"64-karakterlik-hex-token"}
-```
-
-Başarılı yanıt: `200`; bulunamayan bilet: `404`; daha önce kullanılmış/iptal edilmiş bilet: `409`; yetkisiz kullanıcı: `401/403`.
-
-## 5. Güvenlik ve teknik tasarım
-
-- Parolalar `password_hash()` ile hashlenir; düz metin parola tutulmaz.
-- SQL sorguları PDO prepared statement kullanır.
-- Kayıt formu kullanıcıya `admin` veya `staff` rolü veremez.
-- Admin ve staff uç noktaları backend'de rol kontrolünden geçer; frontend'de paneli gizlemek tek başına güvenlik sayılmaz.
-- CSRF tokenı ve HttpOnly session cookie kullanılır.
-- Girişte 15 dakikalık pencerede 5 başarısız deneme sınırı uygulanır.
-- Bilet tokenı `random_bytes(32)` ile üretilir (256-bit).
-- Veritabanında tokenın SHA-256 özeti ve AES-256-GCM ile şifrelenmiş kopyası tutulur; QR tokenı düz metin olarak DB'ye yazılmaz.
-- Kapasite rezervasyonu transaction ve `SELECT ... FOR UPDATE` ile seri hale getirilir.
-- Doğrulama sırasında bilet satırı kilitlenir; `valid` durumundan `used` durumuna yalnızca bir kez geçebilir.
-- MySQL portu host makineye açılmaz; yalnızca Docker iç ağındadır.
-- QR kamera erişimi HTTPS veya localhost gerektirir.
-
-Bu proje ders ve demo amaçlıdır. Gerçek etkinliklerde kullanmadan önce e-posta doğrulaması, daha kapsamlı rate limiting, log izleme, yedekleme, güvenlik testi ve yönetilen secret altyapısı eklenmelidir.
-
-## 6. Veritabanını sıfırlama
-
-DİKKAT: Bu komut yerel veritabanı kayıtlarını siler.
+Terminal veya PowerShell üzerinden aşağıdaki komutu çalıştırın:
 
 ```bash
-docker compose down -v
-docker compose up -d --build
+git clone https://github.com/hinula/eventpass.git
 ```
 
-## 7. Sunumda gösterilecek demo akışı
+Ardından proje klasörüne geçin:
 
-1. Admin hesabıyla giriş yap ve kontenjanı 2 olan bir etkinlik oluştur.
-2. Katılımcı hesabıyla giriş yap ve etkinliğe kayıt ol.
-3. Biletlerim bölümünde QR kodun üretildiğini göster.
-4. Aynı etkinliğe ikinci katılımcıyı kaydet; kontenjanın 0 kaldığını göster.
-5. Görevli hesabıyla telefondan veya bilgisayardan giriş yap; QR tarayıcıyı aç.
-6. İlk bileti okut; başarılı giriş mesajını göster.
-7. Aynı QR'ı tekrar okut; sistemin 409 ile reddettiğini göster.
-8. Sunumda `registrations/create.php`, `verify-ticket.php` ve `schema.sql` dosyalarını açıp transaction, token ve rol kontrolünü açıkla.
+```bash
+cd eventpass
+```
+
+### 2. Ortam Değişkenlerini Ayarlama
+
+Projede `.env.example` dosyası bulunuyorsa bu dosyayı örnek alarak `.env` dosyası oluşturun.
+
+Veritabanı bağlantı bilgilerini kendi çalışma ortamınıza göre düzenleyin.
+
+Gerçek parolalar, gizli anahtarlar ve erişim bilgileri GitHub üzerinde paylaşılmamalıdır.
+
+### 3. Uygulamayı Başlatma
+
+Projenin ana dizininde aşağıdaki komutu çalıştırın:
+
+```bash
+docker compose up --build
+```
+
+Bu komut, Docker Compose yapılandırmasında tanımlanan servisleri oluşturur ve uygulamayı çalıştırır.
+
+### 4. Uygulamaya Erişim
+
+Servisler başarıyla başlatıldıktan sonra uygulamaya, `docker-compose.yml` dosyasında tanımlanan portlar üzerinden erişebilirsiniz.
+
+Frontend ve backend adresleri ilgili Docker yapılandırmasında belirtilmiştir.
+
+## Sistem Nasıl Çalışır?
+
+### 1. Etkinlik Kaydı
+
+Kullanıcı, katılmak istediği etkinliği seçerek kayıt formunu doldurur. Kayıt bilgileri backend tarafına iletilir.
+
+### 2. Kontenjan Kontrolü
+
+Backend, kullanıcının kayıt isteğini işlemeden önce etkinliğin mevcut kontenjanını kontrol eder.
+
+Etkinliğin kapasitesi dolmuşsa yeni kayıt isteği kabul edilmez.
+
+### 3. Benzersiz Bilet Oluşturma
+
+Kayıt işlemi başarıyla tamamlandığında kullanıcıya özel benzersiz bir bilet belirteci (token) oluşturulur.
+
+Bu belirteç, ilgili biletin tanımlanması ve QR kodunun oluşturulması için kullanılır.
+
+### 4. QR Kod ile Bilet Doğrulama
+
+Etkinlik girişinde katılımcının QR kodu okutulur. QR koddan elde edilen bilet bilgisi doğrulama API'sına gönderilir.
+
+Backend aşağıdaki kontrolleri gerçekleştirir:
+
+- Biletin sistemde kayıtlı olup olmadığı.
+- Biletin geçerli bir etkinliğe ait olup olmadığı.
+- Biletin daha önce kullanılıp kullanılmadığı.
+- Biletin giriş için geçerli durumda olup olmadığı.
+
+Bilet geçerliyse giriş işlemi onaylanır ve biletin durumu güncellenir. Daha önce kullanılmış bir biletin tekrar kullanılmasına izin verilmez.
+
+## Dağıtım (Deployment)
+
+### Frontend – Vercel
+
+Frontend, GitHub deposunun Vercel'e bağlanmasıyla dağıtılabilir.
+
+Dağıtım sırasında gerekli derleme ayarları ve backend API adresi yapılandırılmalıdır.
+
+### Backend – Docker
+
+Backend ve veritabanı Docker konteynerleri üzerinden çalıştırılabilir.
+
+Uygulamanın internet üzerinden erişilebilir olması için backend'in HTTPS destekleyen, internete açık bir sunucuda barındırılması gerekir.
+
+## Güvenlik Yaklaşımı
+
+EventPass geliştirilirken bilet doğrulama ve veri güvenliği konularına önem verilmektedir.
+
+Sistemde hedeflenen güvenlik önlemleri şunlardır:
+
+- Her bilet için benzersiz token oluşturulması.
+- Bilet doğrulama işlemlerinin backend tarafında gerçekleştirilmesi.
+- Kontenjan kontrollerinin sunucu tarafında yapılması.
+- Aynı biletin birden fazla kez kullanılmasının engellenmesi.
+- Veritabanı işlemlerinin kontrollü yürütülmesi.
+- Hassas bilgilerin ortam değişkenleri üzerinden yönetilmesi.
+
+## Proje Katkısı
+
+Projeye katkıda bulunmak isteyen geliştiriciler aşağıdaki adımları izleyebilir:
+
+1. Depoyu fork edin.
+2. Yeni bir geliştirme dalı oluşturun.
+3. Değişikliklerinizi gerçekleştirin.
+4. Pull request gönderin.
+
+## Lisans
+
+EventPass, eğitim ve uygulama geliştirme amacıyla hazırlanmış bir projedir.
