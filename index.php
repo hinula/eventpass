@@ -1,0 +1,1 @@
+<!doctype html><html lang="tr"><meta charset="utf-8"><title>EventPass</title><h1>EventPass Backend</h1><p>API: <a href="/api/health.php">health check</a></p></html>
