@@ -1,0 +1,14 @@
+services:
+  frontend:
+    build: ./frontend
+    container_name: eventpass-frontend
+    ports:
+      - "3000:80"
+    restart: unless-stopped
+
+  # Arkadaşın backend'i ekleyince burayı açıp kullanabilir:
+  # backend:
+  #   build: ./backend
+  #   container_name: eventpass-backend
+  #   ports:
+  #     - "5000:5000"
