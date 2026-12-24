@@ -1,62 +1,1286 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="tr">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EventPass | Etkinlik ve Bilet Sistemi</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-<script src="/config.js"></script>
-<style>
-body{font-family:Inter,system-ui,sans-serif;background:#f6f7fb;color:#172033}
-.panel{background:white;border:1px solid #e7eaf0;border-radius:18px;box-shadow:0 8px 24px #1720330a}
-.btn{background:#4f46e5;color:white;border-radius:10px;padding:10px 15px;font-weight:600}
-.btn:disabled{opacity:.5}.field{width:100%;padding:11px;border:1px solid #d8deea;border-radius:10px}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EventPass | Etkinlik Yönetimi ve QR Bilet Sistemi</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <script src="/config.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f8fafc;
+            color: #0f172a;
+        }
+
+        .panel {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 20px;
+            box-shadow: 0 4px 18px rgba(15, 23, 42, .04);
+        }
+
+        .btn-primary {
+            background: #4f46e5;
+            color: white;
+            border-radius: 11px;
+            padding: 11px 17px;
+            font-size: 13px;
+            font-weight: 700;
+            transition: .2s;
+        }
+
+        .btn-primary:hover {
+            background: #4338ca;
+        }
+
+        .btn-primary:disabled {
+            background: #cbd5e1;
+            cursor: not-allowed;
+        }
+
+        .field {
+            width: 100%;
+            padding: 11px 13px;
+            border: 1px solid #cbd5e1;
+            border-radius: 11px;
+            background: #f8fafc;
+            font-size: 13px;
+            outline: none;
+        }
+
+        .field:focus {
+            border-color: #6366f1;
+            box-shadow: 0 0 0 3px rgba(99,102,241,.12);
+        }
+
+        .tab-active {
+            background: white;
+            color: #4338ca;
+            box-shadow: 0 1px 4px rgba(0,0,0,.08);
+        }
+
+        #qr-reader video {
+            width: 100% !important;
+            border-radius: 14px;
+        }
+
+        @media print {
+            body * { visibility: hidden; }
+            #ticket-print, #ticket-print * { visibility: visible; }
+            #ticket-print {
+                position: fixed;
+                inset: 0;
+                margin: auto;
+                width: 400px;
+                height: max-content;
+            }
+        }
+    </style>
 </head>
-<body>
-<header class="bg-white border-b"><div class="max-w-6xl mx-auto px-5 py-4 flex justify-between items-center">
-<div><div class="text-xl font-extrabold text-indigo-700">EventPass</div><div class="text-xs text-slate-500">Etkinlik ve QR bilet yönetimi</div></div>
-<div id="navUser" class="text-sm text-slate-600">Oturum kontrol ediliyor...</div>
-</div></header>
-<main class="max-w-6xl mx-auto p-5 space-y-6">
-<section id="auth" class="grid md:grid-cols-2 gap-5">
-<div class="panel p-6"><h2 class="text-lg font-bold mb-4">Giriş Yap</h2>
-<form id="loginForm" class="space-y-3"><input class="field" name="email" type="email" placeholder="E-posta" required><input class="field" name="password" type="password" placeholder="Parola" required><button class="btn w-full">Giriş Yap</button></form></div>
-<div class="panel p-6"><h2 class="text-lg font-bold mb-4">Katılımcı Kaydı</h2>
-<form id="registerForm" class="space-y-3"><input class="field" name="name" placeholder="Ad soyad" required><input class="field" name="email" type="email" placeholder="E-posta" required><input class="field" name="password" type="password" minlength="10" placeholder="En az 10 karakterli parola" required><button class="btn w-full">Kayıt Ol</button></form></div>
-</section>
-<div id="message" class="hidden rounded-xl p-3 text-sm"></div>
-<section id="app" class="hidden space-y-6">
-<div class="flex flex-wrap justify-between items-center gap-3"><div><h1 class="text-2xl font-bold">Etkinlikler</h1><p class="text-slate-500 text-sm">Etkinlikleri incele ve biletini oluştur.</p></div><button id="logout" class="border rounded-lg px-4 py-2">Çıkış Yap</button></div>
-<section id="adminPanel" class="hidden panel p-5"><h2 class="font-bold text-lg mb-4">Yeni Etkinlik Oluştur</h2>
-<form id="eventForm" class="grid md:grid-cols-2 gap-3"><input class="field" name="title" placeholder="Etkinlik adı" required><input class="field" name="location" placeholder="Konum" required><input class="field" name="event_date" type="datetime-local" required><input class="field" name="capacity" type="number" min="1" placeholder="Kontenjan" required><textarea class="field md:col-span-2" name="description" placeholder="Açıklama"></textarea><button class="btn md:col-span-2">Etkinlik Oluştur</button></form></section>
-<section id="staffPanel" class="hidden panel p-5"><h2 class="font-bold text-lg mb-3">Bilet Doğrulama</h2><div class="grid md:grid-cols-2 gap-4"><div><div id="qr-reader" class="w-full max-w-md overflow-hidden rounded-xl"></div><div class="flex gap-2 mt-3"><button id="startScanner" type="button" class="btn">Kamerayı Başlat</button><button id="stopScanner" type="button" class="border rounded-lg px-4 py-2">Kamerayı Durdur</button></div><p class="text-xs text-slate-500 mt-2">Telefon kamerası için site HTTPS üzerinden açılmalıdır. Tarayıcı kamera izni isteyecektir.</p></div><div><form id="verifyForm" class="flex flex-col gap-3"><input class="field" name="token" placeholder="QR tokenı (manuel giriş)" required><button class="btn">Bileti Doğrula</button></form><p class="text-xs text-slate-500 mt-2">Kamera çalışmazsa QR içeriğini manuel olarak da doğrulayabilirsiniz.</p></div></div></section>
-<div id="events" class="grid md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-<section class="panel p-5"><h2 class="font-bold text-lg mb-3">Biletlerim</h2><div id="tickets" class="grid md:grid-cols-2 gap-4"></div></section>
-</section>
+
+<body class="min-h-screen flex flex-col">
+
+<!-- ÜST MENÜ -->
+<header class="sticky top-0 z-40 bg-slate-950 text-white shadow-lg">
+    <div class="max-w-7xl mx-auto px-5 h-20 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-400 flex items-center justify-center">
+                <i data-lucide="ticket-check" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <h1 class="text-xl font-extrabold tracking-tight">
+                    Event<span class="text-indigo-400">Pass</span>
+                </h1>
+                <p class="text-[10px] text-slate-400">Etkinlik Yönetimi ve QR Bilet Doğrulama</p>
+            </div>
+        </div>
+
+        <div id="header-user" class="flex items-center gap-2">
+            <button onclick="openAuth('login')" class="px-4 py-2 rounded-xl border border-white/20 text-sm hover:bg-white/10">
+                Giriş Yap
+            </button>
+            <button onclick="openAuth('register')" class="px-4 py-2 rounded-xl bg-indigo-600 text-sm font-semibold hover:bg-indigo-500">
+                Kayıt Ol
+            </button>
+        </div>
+    </div>
+</header>
+
+<main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 space-y-8">
+
+    <!-- BİLDİRİM -->
+    <div id="message" class="hidden rounded-xl p-4 text-sm font-medium"></div>
+
+    <!-- ANA TANITIM -->
+    <section class="rounded-3xl overflow-hidden bg-gradient-to-r from-slate-950 via-indigo-950 to-slate-900 text-white p-7 sm:p-10">
+        <div class="max-w-3xl space-y-4">
+            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-400/15 border border-indigo-300/20 text-indigo-200 text-xs font-semibold">
+                <i data-lucide="shield-check" class="w-4 h-4"></i>
+                Güvenli Dijital Biletleme
+            </span>
+
+            <h2 class="text-3xl sm:text-4xl font-extrabold leading-tight">
+                Etkinlikleri Keşfet,<br>
+                Biletini Güvenle Al.
+            </h2>
+
+            <p class="text-sm sm:text-base text-slate-300 max-w-2xl leading-relaxed">
+                EventPass ile etkinliklere kolayca kayıt olabilir, sana özel oluşturulan QR kodlu biletinle etkinlik girişini hızlı ve güvenli şekilde gerçekleştirebilirsin.
+            </p>
+
+            <div class="flex flex-wrap gap-3 pt-2">
+                <div class="flex items-center gap-2 text-xs text-slate-300">
+                    <i data-lucide="fingerprint" class="w-4 h-4 text-cyan-400"></i>
+                    Benzersiz bilet tokenı
+                </div>
+                <div class="flex items-center gap-2 text-xs text-slate-300">
+                    <i data-lucide="users" class="w-4 h-4 text-cyan-400"></i>
+                    Kontenjan yönetimi
+                </div>
+                <div class="flex items-center gap-2 text-xs text-slate-300">
+                    <i data-lucide="scan-line" class="w-4 h-4 text-cyan-400"></i>
+                    QR doğrulama
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ETKİNLİKLER -->
+    <section class="space-y-5">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+                <p class="text-xs uppercase tracking-widest text-indigo-600 font-bold">Etkinlik Takvimi</p>
+                <h2 class="text-2xl font-extrabold mt-1">Yaklaşan Etkinlikler</h2>
+                <p class="text-sm text-slate-500 mt-1">Katılmak istediğin etkinliği seç ve biletini oluştur.</p>
+            </div>
+            <button onclick="loadEvents()" class="text-xs font-semibold text-indigo-600 flex items-center gap-2 hover:text-indigo-800">
+                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                Etkinlikleri Yenile
+            </button>
+        </div>
+
+        <div id="events" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div class="panel p-8 text-center text-sm text-slate-500">
+                Etkinlikler yükleniyor...
+            </div>
+        </div>
+    </section>
+
+    <!-- KATILIMCI BİLETLERİ -->
+    <section id="customerTickets" class="hidden space-y-5">
+        <div>
+            <p class="text-xs uppercase tracking-widest text-indigo-600 font-bold">Kişisel Alan</p>
+            <h2 class="text-2xl font-extrabold mt-1">Biletlerim</h2>
+            <p class="text-sm text-slate-500 mt-1">Etkinlik kayıtlarını ve QR kodlu biletlerini buradan görüntüleyebilirsin.</p>
+        </div>
+
+        <div id="tickets" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+    </section>
+
+    <!-- YÖNETİCİ PANELİ -->
+    <section id="adminPanel" class="hidden space-y-6">
+        <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center">
+                <i data-lucide="shield-check" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <h2 class="text-2xl font-extrabold">Yönetici Paneli</h2>
+                <p class="text-sm text-slate-500">Etkinlikleri ve katılımcı kayıtlarını yönetin.</p>
+            </div>
+        </div>
+
+        <!-- İSTATİSTİKLER -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="panel p-5">
+                <p class="text-xs text-slate-500 font-semibold">Toplam Etkinlik</p>
+                <p id="statEvents" class="text-3xl font-extrabold mt-2">0</p>
+            </div>
+            <div class="panel p-5">
+                <p class="text-xs text-slate-500 font-semibold">Toplam Bilet</p>
+                <p id="statTickets" class="text-3xl font-extrabold text-indigo-600 mt-2">0</p>
+            </div>
+            <div class="panel p-5">
+                <p class="text-xs text-slate-500 font-semibold">Kullanılan Bilet</p>
+                <p id="statUsed" class="text-3xl font-extrabold text-emerald-600 mt-2">0</p>
+            </div>
+            <div class="panel p-5">
+                <p class="text-xs text-slate-500 font-semibold">Kalan Kontenjan</p>
+                <p id="statCapacity" class="text-3xl font-extrabold text-cyan-600 mt-2">0</p>
+            </div>
+        </div>
+
+        <!-- ETKİNLİK OLUŞTURMA -->
+        <div class="panel p-6">
+            <h3 class="font-bold text-lg flex items-center gap-2 mb-5">
+                <i data-lucide="plus-circle" class="w-5 h-5 text-indigo-600"></i>
+                Yeni Etkinlik Oluştur
+            </h3>
+
+            <form id="eventForm" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-semibold mb-2">Etkinlik Adı</label>
+                    <input class="field" name="title" placeholder="Örn. Teknoloji Zirvesi" required maxlength="180">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold mb-2">Konum</label>
+                    <input class="field" name="location" placeholder="Etkinlik yeri" required maxlength="180">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold mb-2">Tarih ve Saat</label>
+                    <input class="field" name="event_date" type="datetime-local" required>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold mb-2">Kontenjan</label>
+                    <input class="field" name="capacity" type="number" min="1" max="100000" placeholder="Örn. 100" required>
+                </div>
+
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-semibold mb-2">Etkinlik Açıklaması</label>
+                    <textarea class="field" name="description" rows="3" placeholder="Etkinlik hakkında kısa bilgi..."></textarea>
+                </div>
+
+                <button class="btn-primary md:col-span-2 flex items-center justify-center gap-2">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    Etkinlik Oluştur
+                </button>
+            </form>
+        </div>
+
+        <!-- TÜM BİLET KAYITLARI -->
+        <div class="panel overflow-hidden">
+            <div class="p-5 border-b border-slate-200">
+                <h3 class="font-bold text-lg">Bilet Kayıtları</h3>
+                <p class="text-xs text-slate-500 mt-1">Sistemdeki katılımcı ve bilet durumları.</p>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-slate-50 text-xs text-slate-500">
+                        <tr>
+                            <th class="px-5 py-4">Katılımcı</th>
+                            <th class="px-5 py-4">Etkinlik</th>
+                            <th class="px-5 py-4">Tarih</th>
+                            <th class="px-5 py-4">Bilet Durumu</th>
+                        </tr>
+                    </thead>
+                    <tbody id="adminTickets">
+                        <tr>
+                            <td colspan="4" class="px-5 py-6 text-center text-slate-500">Kayıtlar yükleniyor...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- KAPI GÖREVLİSİ PANELİ -->
+    <section id="staffPanel" class="hidden space-y-5">
+        <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                <i data-lucide="scan-line" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <h2 class="text-2xl font-extrabold">Bilet Doğrulama</h2>
+                <p class="text-sm text-slate-500">Etkinlik girişinde QR kodları tarayarak biletleri doğrulayın.</p>
+            </div>
+        </div>
+
+        <div class="panel p-6 grid grid-cols-1 lg:grid-cols-2 gap-7">
+            <div class="space-y-4">
+                <h3 class="font-bold">Kamera ile QR Kod Okutma</h3>
+
+                <div id="qr-reader" class="w-full min-h-52 bg-slate-100 rounded-xl overflow-hidden"></div>
+
+                <div class="flex flex-wrap gap-2">
+                    <button id="startScanner" type="button" class="btn-primary flex items-center gap-2">
+                        <i data-lucide="camera" class="w-4 h-4"></i>
+                        Kamerayı Başlat
+                    </button>
+
+                    <button id="stopScanner" type="button" class="px-4 py-2.5 border border-slate-300 rounded-xl text-sm font-semibold">
+                        Kamerayı Durdur
+                    </button>
+                </div>
+
+                <p class="text-xs text-slate-500">
+                    Kamera kullanımı için tarayıcı izni gerekir. Yayındaki uygulamada HTTPS bağlantısı kullanılmalıdır.
+                </p>
+            </div>
+
+            <div class="space-y-4">
+                <h3 class="font-bold">Manuel Token Doğrulama</h3>
+
+                <form id="verifyForm" class="space-y-3">
+                    <label class="block text-xs font-semibold text-slate-600">Bilet Token Değeri</label>
+                    <input class="field font-mono" name="token" placeholder="QR kod içeriğini girin..." required>
+                    <button class="btn-primary w-full flex items-center justify-center gap-2">
+                        <i data-lucide="shield-check" class="w-4 h-4"></i>
+                        Bileti Doğrula
+                    </button>
+                </form>
+
+                <div id="verifyResult" class="hidden rounded-xl p-4 text-sm"></div>
+            </div>
+        </div>
+    </section>
+
 </main>
-<footer class="text-center text-xs text-slate-400 py-8">EventPass · PHP · MySQL · JavaScript</footer>
+
+<footer class="mt-12 border-t border-slate-200 bg-white py-6">
+    <div class="max-w-7xl mx-auto px-5 flex flex-col sm:flex-row justify-between items-center gap-3">
+        <p class="text-xs font-semibold text-slate-500">
+            EventPass © 2026 — Etkinlik Yönetimi ve QR Bilet Doğrulama Sistemi
+        </p>
+        <p class="text-xs text-slate-400">PHP · MySQL · JavaScript · Docker</p>
+    </div>
+</footer>
+
+<!-- GİRİŞ / KAYIT MODALI -->
+<div id="authModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl p-6 sm:p-8 w-full max-w-md shadow-2xl relative">
+        <button onclick="closeAuth()" class="absolute right-5 top-5 text-slate-400 hover:text-slate-800">
+            <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+
+        <div class="mb-6">
+            <h2 id="authTitle" class="text-2xl font-extrabold">Giriş Yap</h2>
+            <p id="authDescription" class="text-sm text-slate-500 mt-1">Hesabınıza giriş yapın.</p>
+        </div>
+
+        <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl mb-5">
+            <button id="loginTab" onclick="switchAuth('login')" class="py-2.5 rounded-lg text-sm font-semibold tab-active">
+                Giriş Yap
+            </button>
+            <button id="registerTab" onclick="switchAuth('register')" class="py-2.5 rounded-lg text-sm font-semibold text-slate-500">
+                Kayıt Ol
+            </button>
+        </div>
+
+        <form id="loginForm" class="space-y-4">
+            <div>
+                <label class="block text-xs font-semibold mb-2">E-posta Adresi</label>
+                <input class="field" type="email" name="email" placeholder="ornek@mail.com" required>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold mb-2">Şifre</label>
+                <input class="field" type="password" name="password" placeholder="Şifreniz" required>
+            </div>
+            <button class="btn-primary w-full">Giriş Yap</button>
+        </form>
+
+        <form id="registerForm" class="hidden space-y-4">
+            <div>
+                <label class="block text-xs font-semibold mb-2">Ad Soyad</label>
+                <input class="field" name="name" placeholder="Adınız Soyadınız" required maxlength="120">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold mb-2">E-posta Adresi</label>
+                <input class="field" type="email" name="email" placeholder="ornek@mail.com" required>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold mb-2">Şifre</label>
+                <input class="field" type="password" name="password" minlength="10" placeholder="En az 10 karakter" required>
+                <p class="text-[11px] text-slate-400 mt-1">Şifreniz en az 10 karakter olmalıdır.</p>
+            </div>
+            <button class="btn-primary w-full">Hesap Oluştur</button>
+        </form>
+    </div>
+</div>
+
+<!-- BİLET MODALI -->
+<div id="ticketModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-md my-auto">
+        <div class="flex justify-end mb-3">
+            <button onclick="closeTicket()" class="p-2 rounded-xl bg-white text-slate-700">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <div id="ticket-print" class="bg-white rounded-3xl overflow-hidden shadow-2xl">
+            <div class="h-2 bg-gradient-to-r from-indigo-600 via-cyan-500 to-emerald-500"></div>
+
+            <div class="p-6 border-b border-dashed border-slate-200">
+                <div class="flex items-center justify-between gap-3 mb-5">
+                    <span id="ticketStatus" class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">
+                        AKTİF BİLET
+                    </span>
+                    <span class="text-xs font-bold text-indigo-600">EVENTPASS</span>
+                </div>
+
+                <h2 id="ticketTitle" class="text-xl font-extrabold"></h2>
+
+                <div class="grid grid-cols-2 gap-4 mt-5">
+                    <div>
+                        <p class="text-[10px] uppercase text-slate-400 font-bold">Etkinlik Tarihi</p>
+                        <p id="ticketDate" class="text-xs font-semibold mt-1"></p>
+                    </div>
+                    <div>
+                        <p class="text-[10px] uppercase text-slate-400 font-bold">Konum</p>
+                        <p id="ticketLocation" class="text-xs font-semibold mt-1"></p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-6 bg-slate-50 flex flex-col items-center">
+                <div id="ticketQr" class="p-3 bg-white border border-slate-200 rounded-2xl"></div>
+                <p class="text-[10px] uppercase tracking-widest text-slate-400 font-bold mt-4">Bilet Tokenı</p>
+                <code id="ticketToken" class="text-[10px] text-indigo-700 font-mono break-all text-center mt-2"></code>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 mt-3">
+            <button onclick="window.print()" class="bg-white rounded-xl py-3 text-sm font-semibold">
+                <i data-lucide="printer" class="w-4 h-4 inline mr-1"></i>
+                Yazdır
+            </button>
+            <button onclick="copyTicketToken()" class="bg-indigo-600 text-white rounded-xl py-3 text-sm font-semibold">
+                <i data-lucide="copy" class="w-4 h-4 inline mr-1"></i>
+                Tokenı Kopyala
+            </button>
+        </div>
+    </div>
+</div>
+
 <script>
-const API=(window.EVENTPASS_CONFIG&&window.EVENTPASS_CONFIG.API_URL?window.EVENTPASS_CONFIG.API_URL:'http://localhost:8080/api').replace(/\/$/,''); let csrf='';
-let qrScanner=null; let scannerRunning=false;
-function msg(t,ok=false){const el=document.getElementById('message');el.textContent=t;el.className='rounded-xl p-3 text-sm '+(ok?'bg-green-50 text-green-700':'bg-red-50 text-red-700');}
-async function api(path,method='GET',data=null){const opt={method,credentials:'include',headers:{'Content-Type':'application/json'}};if(method==='POST'){opt.headers['X-CSRF-Token']=csrf;if(data)opt.body=JSON.stringify(data);}const r=await fetch(API+'/'+path,opt);let j;try{j=await r.json()}catch{throw Error('Sunucu yanıtı okunamadı.')}if(!r.ok||j.success===false)throw Error(j.message||'İşlem başarısız.');return j;}
-function formData(form){return Object.fromEntries(new FormData(form).entries())}
-async function init(){try{const s=await api('auth/me.php');csrf=s.csrf||'';if(s.user)showApp(s.user);else{document.getElementById('auth').classList.remove('hidden');document.getElementById('app').classList.add('hidden');document.getElementById('navUser').textContent='Giriş yapılmadı';}}catch(e){msg(e.message)}}
-function showApp(user){document.getElementById('auth').classList.add('hidden');document.getElementById('app').classList.remove('hidden');document.getElementById('navUser').textContent=user.name+' · '+user.role;document.getElementById('adminPanel').classList.toggle('hidden',user.role!=='admin');document.getElementById('staffPanel').classList.toggle('hidden',!['admin','staff'].includes(user.role));loadEvents();loadTickets();}
-async function loadEvents(){try{const d=await api('events/list.php');const el=document.getElementById('events');el.innerHTML='';d.events.forEach(e=>{const card=document.createElement('article');card.className='panel p-5';card.innerHTML=`<h3 class="font-bold text-lg"></h3><p class="text-sm text-slate-500 mt-2"></p><p class="text-sm mt-3"></p><p class="text-sm font-semibold mt-2"></p><button class="btn mt-4">Bilet Al</button>`;card.querySelector('h3').textContent=e.title;card.querySelectorAll('p')[0].textContent=e.description||'';card.querySelectorAll('p')[1].textContent=e.location+' · '+new Date(e.event_date).toLocaleString('tr-TR');card.querySelectorAll('p')[2].textContent=`Kalan kontenjan: ${e.remaining}/${e.capacity}`;const b=card.querySelector('button');b.disabled=Number(e.remaining)<=0;b.addEventListener('click',()=>buy(e.id));el.appendChild(card);});}catch(e){msg(e.message)}}
-async function loadTickets(){try{const d=await api('tickets/mine.php');const el=document.getElementById('tickets');el.innerHTML='';d.tickets.forEach(t=>{const c=document.createElement('div');c.className='border rounded-xl p-4';const h=document.createElement('h3');h.className='font-semibold';h.textContent=t.title;const p=document.createElement('p');p.className='text-xs text-slate-500';p.textContent=t.location+' · '+t.status;const qr=document.createElement('div');qr.className='mt-3';c.append(h,p,qr);el.appendChild(c);if(t.status==='valid'&&window.QRCode)new QRCode(qr,{text:t.token,width:140,height:140});});if(!d.tickets.length)el.textContent='Henüz biletiniz bulunmuyor.';}catch(e){msg(e.message)}}
-async function buy(id){try{await api('registrations/create.php','POST',{event_id:id});msg('Biletiniz oluşturuldu.',true);loadEvents();loadTickets()}catch(e){msg(e.message)}}
-document.getElementById('loginForm').addEventListener('submit',async e=>{e.preventDefault();try{const d=await api('auth/login.php','POST',formData(e.target));csrf=d.csrf;showApp(d.user);msg('Giriş başarılı.',true)}catch(x){msg(x.message)}});
-document.getElementById('registerForm').addEventListener('submit',async e=>{e.preventDefault();try{await api('auth/register.php','POST',formData(e.target));msg('Kayıt başarılı. Şimdi giriş yapabilirsiniz.',true);e.target.reset()}catch(x){msg(x.message)}});
-document.getElementById('logout').addEventListener('click',async()=>{try{await api('auth/logout.php','POST',{});location.reload()}catch(e){msg(e.message)}});
-document.getElementById('eventForm').addEventListener('submit',async e=>{e.preventDefault();const d=formData(e.target);d.capacity=Number(d.capacity);try{await api('events/create.php','POST',d);e.target.reset();msg('Etkinlik oluşturuldu.',true);loadEvents()}catch(x){msg(x.message)}});
-async function verifyToken(token){try{const d=await api('verify-ticket.php','POST',{token:String(token).trim()});msg(d.message+' '+(d.ticket?.participant||''),true);document.getElementById('verifyForm').reset();return true}catch(x){msg(x.message);return false}}
-document.getElementById('verifyForm').addEventListener('submit',async e=>{e.preventDefault();await verifyToken(formData(e.target).token)});
-document.getElementById('startScanner').addEventListener('click',async()=>{try{if(!window.Html5Qrcode)throw Error('QR tarayıcı kütüphanesi yüklenemedi.');if(!window.isSecureContext)throw Error('Kamera için HTTPS veya localhost gereklidir.');if(!qrScanner)qrScanner=new Html5Qrcode('qr-reader');if(scannerRunning)return;await qrScanner.start({facingMode:'environment'},{fps:10,qrbox:{width:240,height:240}},async decodedText=>{await stopScanner();await verifyToken(decodedText)},()=>{});scannerRunning=true;msg('Kamera başlatıldı. QR kodu çerçeveye hizalayın.',true)}catch(e){msg(e.message||'Kamera başlatılamadı. Tarayıcı izinlerini kontrol edin.')}});
-async function stopScanner(){if(qrScanner&&scannerRunning){try{await qrScanner.stop();qrScanner.clear()}catch(e){}scannerRunning=false}}
-document.getElementById('stopScanner').addEventListener('click',stopScanner);
-init();
+/* =========================================================
+   EVENTPASS - FRONTEND / BACKEND API BAĞLANTISI
+   ========================================================= */
+
+const API = (
+    window.EVENTPASS_CONFIG?.API_URL || 'http://localhost:8080/api'
+).replace(/\/$/, '');
+
+let csrfToken = '';
+let currentUser = null;
+let events = [];
+let myTickets = [];
+let adminTickets = [];
+let qrScanner = null;
+let scannerRunning = false;
+let isVerifying = false;
+let selectedTicket = null;
+
+/* API İSTEKLERİ */
+
+async function api(path, method = 'GET', data = null) {
+    const options = {
+        method,
+        credentials: 'include',
+        headers: {}
+    };
+
+    if (method === 'POST') {
+        options.headers['Content-Type'] = 'application/json';
+        options.headers['X-CSRF-Token'] = csrfToken;
+        options.body = JSON.stringify(data || {});
+    }
+
+    const response = await fetch(`${API}/${path}`, options);
+
+    let result;
+
+    try {
+        result = await response.json();
+    } catch {
+        throw new Error('Sunucudan geçerli bir yanıt alınamadı.');
+    }
+
+    if (!response.ok || result.success === false) {
+        throw new Error(result.message || 'İşlem gerçekleştirilemedi.');
+    }
+
+    return result;
+}
+
+/* BİLDİRİM */
+
+function showMessage(message, success = false) {
+    const element = document.getElementById('message');
+
+    element.textContent = message;
+    element.className = 'rounded-xl p-4 text-sm font-medium ' +
+        (success
+            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+            : 'bg-rose-50 text-rose-700 border border-rose-200');
+
+    element.classList.remove('hidden');
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    setTimeout(() => {
+        element.classList.add('hidden');
+    }, 4500);
+}
+
+/* FORM VERİSİ */
+
+function getFormData(form) {
+    return Object.fromEntries(new FormData(form).entries());
+}
+
+/* TARİH BİÇİMLENDİRME */
+
+function formatDate(value) {
+    if (!value) return '-';
+
+    const date = new Date(value.replace(' ', 'T'));
+
+    if (Number.isNaN(date.getTime())) return value;
+
+    return date.toLocaleString('tr-TR', {
+        dateStyle: 'medium',
+        timeStyle: 'short'
+    });
+}
+
+/* OTURUM KONTROLÜ */
+
+async function initializeApp() {
+    try {
+        const result = await api('auth/me.php');
+
+        csrfToken = result.csrf || '';
+        currentUser = result.user || null;
+
+        renderHeader();
+
+        if (currentUser) {
+            showUserPanels();
+        }
+
+        await loadEvents();
+
+    } catch (error) {
+        showMessage(error.message);
+    }
+
+    if (window.lucide) lucide.createIcons();
+}
+
+/* ÜST MENÜ */
+
+function renderHeader() {
+    const area = document.getElementById('header-user');
+
+    if (!currentUser) {
+        area.innerHTML = `
+            <button onclick="openAuth('login')"
+                class="px-4 py-2 rounded-xl border border-white/20 text-sm hover:bg-white/10">
+                Giriş Yap
+            </button>
+            <button onclick="openAuth('register')"
+                class="px-4 py-2 rounded-xl bg-indigo-600 text-sm font-semibold hover:bg-indigo-500">
+                Kayıt Ol
+            </button>
+        `;
+    } else {
+        area.innerHTML = `
+            <span class="hidden sm:block text-xs text-slate-300">
+                ${escapeHtml(currentUser.name)}
+            </span>
+            <button onclick="logout()"
+                class="px-4 py-2 rounded-xl bg-rose-500/20 border border-rose-400/30 text-rose-200 text-sm font-semibold">
+                Çıkış Yap
+            </button>
+        `;
+    }
+}
+
+/* ROL BAZLI PANELLER */
+
+function showUserPanels() {
+    document.getElementById('customerTickets').classList.toggle(
+        'hidden',
+        currentUser.role !== 'customer'
+    );
+
+    document.getElementById('adminPanel').classList.toggle(
+        'hidden',
+        currentUser.role !== 'admin'
+    );
+
+    document.getElementById('staffPanel').classList.toggle(
+        'hidden',
+        !['admin', 'staff'].includes(currentUser.role)
+    );
+
+    if (currentUser.role === 'customer') {
+        loadTickets();
+    }
+
+    if (currentUser.role === 'admin') {
+        loadAdminData();
+    }
+}
+
+/* GİRİŞ / KAYIT MODALI */
+
+function openAuth(mode = 'login') {
+    document.getElementById('authModal').classList.remove('hidden');
+    switchAuth(mode);
+}
+
+function closeAuth() {
+    document.getElementById('authModal').classList.add('hidden');
+}
+
+function switchAuth(mode) {
+    const login = mode === 'login';
+
+    document.getElementById('loginForm').classList.toggle('hidden', !login);
+    document.getElementById('registerForm').classList.toggle('hidden', login);
+
+    document.getElementById('authTitle').textContent =
+        login ? 'Giriş Yap' : 'Hesap Oluştur';
+
+    document.getElementById('authDescription').textContent =
+        login
+            ? 'Hesabınıza erişmek için giriş yapın.'
+            : 'Etkinliklere katılmak için hesap oluşturun.';
+
+    document.getElementById('loginTab').className =
+        login
+            ? 'py-2.5 rounded-lg text-sm font-semibold tab-active'
+            : 'py-2.5 rounded-lg text-sm font-semibold text-slate-500';
+
+    document.getElementById('registerTab').className =
+        !login
+            ? 'py-2.5 rounded-lg text-sm font-semibold tab-active'
+            : 'py-2.5 rounded-lg text-sm font-semibold text-slate-500';
+}
+
+/* GİRİŞ İŞLEMİ */
+
+document.getElementById('loginForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    try {
+        const result = await api(
+            'auth/login.php',
+            'POST',
+            getFormData(this)
+        );
+
+        csrfToken = result.csrf || csrfToken;
+        currentUser = result.user;
+
+        closeAuth();
+        renderHeader();
+        showUserPanels();
+
+        showMessage('Giriş başarılı. Hoş geldiniz!', true);
+
+        this.reset();
+
+    } catch (error) {
+        showMessage(error.message);
+    }
+});
+
+/* KAYIT İŞLEMİ */
+
+document.getElementById('registerForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    try {
+        await api(
+            'auth/register.php',
+            'POST',
+            getFormData(this)
+        );
+
+        this.reset();
+
+        switchAuth('login');
+
+        showMessage('Hesabınız oluşturuldu. Şimdi giriş yapabilirsiniz.', true);
+
+    } catch (error) {
+        showMessage(error.message);
+    }
+});
+
+/* ÇIKIŞ */
+
+async function logout() {
+    try {
+        await stopScanner();
+
+        await api('auth/logout.php', 'POST', {});
+
+        currentUser = null;
+        csrfToken = '';
+        myTickets = [];
+        adminTickets = [];
+
+        document.getElementById('customerTickets').classList.add('hidden');
+        document.getElementById('adminPanel').classList.add('hidden');
+        document.getElementById('staffPanel').classList.add('hidden');
+
+        renderHeader();
+
+        showMessage('Oturumunuz güvenli şekilde kapatıldı.', true);
+
+    } catch (error) {
+        showMessage(error.message);
+    }
+}
+
+/* ETKİNLİKLERİ GETİR */
+
+async function loadEvents() {
+    try {
+        const result = await api('events/list.php');
+
+        events = result.events || [];
+
+        renderEvents();
+
+        if (currentUser?.role === 'admin') {
+            updateAdminStats();
+        }
+
+    } catch (error) {
+        showMessage(error.message);
+    }
+}
+
+/* ETKİNLİK KARTLARI */
+
+function renderEvents() {
+    const container = document.getElementById('events');
+
+    if (!events.length) {
+        container.innerHTML = `
+            <div class="panel col-span-full p-10 text-center">
+                <i data-lucide="calendar-x" class="w-10 h-10 mx-auto text-slate-300"></i>
+                <h3 class="font-bold mt-3">Henüz etkinlik bulunmuyor.</h3>
+                <p class="text-sm text-slate-500 mt-1">Yeni etkinlikler eklendiğinde burada görüntülenecek.</p>
+            </div>
+        `;
+
+        if (window.lucide) lucide.createIcons();
+        return;
+    }
+
+    container.innerHTML = '';
+
+    events.forEach(event => {
+        const remaining = Number(event.remaining);
+        const capacity = Number(event.capacity);
+        const reserved = Number(event.reserved_count);
+        const percentage = capacity > 0
+            ? Math.min(100, Math.round((reserved / capacity) * 100))
+            : 0;
+
+        const full = remaining <= 0;
+
+        const card = document.createElement('article');
+        card.className = 'panel p-6 flex flex-col justify-between gap-5';
+
+        card.innerHTML = `
+            <div>
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-[10px] font-bold px-3 py-1 rounded-full ${
+                        full
+                            ? 'bg-rose-50 text-rose-700'
+                            : 'bg-emerald-50 text-emerald-700'
+                    }">
+                        ${full ? 'KONTENJAN DOLDU' : 'KAYIT AÇIK'}
+                    </span>
+                    <i data-lucide="calendar-days" class="w-5 h-5 text-indigo-500"></i>
+                </div>
+
+                <h3 class="text-lg font-extrabold mt-4"></h3>
+                <p class="text-sm text-slate-500 mt-2 description"></p>
+
+                <div class="space-y-2 mt-5 text-xs text-slate-600">
+                    <p class="flex items-center gap-2">
+                        <i data-lucide="clock" class="w-4 h-4 text-indigo-500"></i>
+                        <span class="date"></span>
+                    </p>
+                    <p class="flex items-center gap-2">
+                        <i data-lucide="map-pin" class="w-4 h-4 text-indigo-500"></i>
+                        <span class="location"></span>
+                    </p>
+                </div>
+
+                <div class="mt-5">
+                    <div class="flex justify-between text-[11px] text-slate-500 font-semibold mb-2">
+                        <span>Kontenjan Doluluğu</span>
+                        <span>${reserved} / ${capacity}</span>
+                    </div>
+                    <div class="h-2 rounded-full bg-slate-100 overflow-hidden">
+                        <div class="h-full bg-indigo-600 rounded-full" style="width:${percentage}%"></div>
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-2">
+                        ${remaining} kişilik yer kaldı.
+                    </p>
+                </div>
+            </div>
+
+            <button class="btn-primary w-full buy-button" ${full ? 'disabled' : ''}>
+                ${full ? 'Kontenjan Doldu' : 'Bilet Al'}
+            </button>
+        `;
+
+        card.querySelector('h3').textContent = event.title;
+        card.querySelector('.description').textContent =
+            event.description || 'Etkinlik hakkında detaylı bilgi için kayıt olabilirsiniz.';
+
+        card.querySelector('.date').textContent = formatDate(event.event_date);
+        card.querySelector('.location').textContent = event.location;
+
+        card.querySelector('.buy-button').addEventListener('click', () => {
+            buyTicket(event.id);
+        });
+
+        container.appendChild(card);
+    });
+
+    if (window.lucide) lucide.createIcons();
+}
+
+/* BİLET ALMA */
+
+async function buyTicket(eventId) {
+    if (!currentUser) {
+        openAuth('login');
+        showMessage('Bilet almak için önce giriş yapmalısınız.');
+        return;
+    }
+
+    if (currentUser.role !== 'customer') {
+        showMessage('Bu işlem için katılımcı hesabı gereklidir.');
+        return;
+    }
+
+    try {
+        const result = await api(
+            'registrations/create.php',
+            'POST',
+            { event_id: Number(eventId) }
+        );
+
+        showMessage('Biletiniz başarıyla oluşturuldu.', true);
+
+        await loadEvents();
+        await loadTickets();
+
+        if (result.ticket?.token) {
+            openTicket({
+                token: result.ticket.token,
+                title: events.find(e => Number(e.id) === Number(eventId))?.title || 'Etkinlik',
+                event_date: events.find(e => Number(e.id) === Number(eventId))?.event_date || '',
+                location: events.find(e => Number(e.id) === Number(eventId))?.location || '',
+                status: 'valid'
+            });
+        }
+
+    } catch (error) {
+        showMessage(error.message);
+    }
+}
+
+/* KULLANICININ BİLETLERİ */
+
+async function loadTickets() {
+    if (!currentUser) return;
+
+    try {
+        const result = await api('tickets/mine.php');
+
+        myTickets = result.tickets || [];
+
+        renderMyTickets();
+
+    } catch (error) {
+        showMessage(error.message);
+    }
+}
+
+function renderMyTickets() {
+    const container = document.getElementById('tickets');
+
+    if (!myTickets.length) {
+        container.innerHTML = `
+            <div class="panel col-span-full p-8 text-center text-sm text-slate-500">
+                Henüz alınmış bir biletiniz bulunmuyor.
+            </div>
+        `;
+        return;
+    }
+
+    container.innerHTML = '';
+
+    myTickets.forEach(ticket => {
+        const valid = ticket.status === 'valid';
+
+        const card = document.createElement('div');
+        card.className = 'panel p-5 flex items-center justify-between gap-4';
+
+        card.innerHTML = `
+            <div class="min-w-0">
+                <span class="text-[10px] font-bold px-2.5 py-1 rounded-full ${
+                    valid
+                        ? 'bg-emerald-50 text-emerald-700'
+                        : 'bg-slate-100 text-slate-600'
+                }">
+                    ${valid ? 'AKTİF' : 'KULLANILDI'}
+                </span>
+
+                <h3 class="font-bold text-sm mt-3 ticket-title"></h3>
+                <p class="text-xs text-slate-500 mt-1 ticket-date"></p>
+                <p class="text-xs text-slate-400 mt-1 ticket-location"></p>
+            </div>
+
+            <button class="show-qr shrink-0 px-4 py-3 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-bold">
+                <i data-lucide="qr-code" class="w-5 h-5 mx-auto mb-1"></i>
+                QR Gör
+            </button>
+        `;
+
+        card.querySelector('.ticket-title').textContent = ticket.title;
+        card.querySelector('.ticket-date').textContent = formatDate(ticket.event_date);
+        card.querySelector('.ticket-location').textContent = ticket.location;
+
+        card.querySelector('.show-qr').addEventListener('click', () => {
+            openTicket(ticket);
+        });
+
+        container.appendChild(card);
+    });
+
+    if (window.lucide) lucide.createIcons();
+}
+
+/* BİLET DETAYI VE QR KOD */
+
+function openTicket(ticket) {
+    selectedTicket = ticket;
+
+    document.getElementById('ticketTitle').textContent = ticket.title || 'Etkinlik';
+    document.getElementById('ticketDate').textContent = formatDate(ticket.event_date);
+    document.getElementById('ticketLocation').textContent = ticket.location || '-';
+    document.getElementById('ticketToken').textContent = ticket.token;
+
+    const status = document.getElementById('ticketStatus');
+
+    if (ticket.status === 'valid') {
+        status.textContent = 'AKTİF BİLET';
+        status.className = 'px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold';
+    } else {
+        status.textContent = 'KULLANILDI';
+        status.className = 'px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold';
+    }
+
+    const qr = document.getElementById('ticketQr');
+    qr.innerHTML = '';
+
+    new QRCode(qr, {
+        text: ticket.token,
+        width: 180,
+        height: 180,
+        colorDark: '#0f172a',
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.H
+    });
+
+    document.getElementById('ticketModal').classList.remove('hidden');
+}
+
+function closeTicket() {
+    document.getElementById('ticketModal').classList.add('hidden');
+}
+
+async function copyTicketToken() {
+    if (!selectedTicket?.token) return;
+
+    try {
+        await navigator.clipboard.writeText(selectedTicket.token);
+        showMessage('Bilet tokenı kopyalandı.', true);
+    } catch {
+        showMessage('Token kopyalanamadı.');
+    }
+}
+
+/* YÖNETİCİ VERİLERİ */
+
+async function loadAdminData() {
+    await loadAdminTickets();
+    updateAdminStats();
+}
+
+async function loadAdminTickets() {
+    try {
+        const result = await api('admin/tickets.php');
+
+        adminTickets = result.tickets || [];
+
+        renderAdminTickets();
+
+        updateAdminStats();
+
+    } catch (error) {
+        showMessage(error.message);
+    }
+}
+
+function renderAdminTickets() {
+    const tbody = document.getElementById('adminTickets');
+
+    if (!adminTickets.length) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="4" class="px-5 py-8 text-center text-slate-500">
+                    Henüz bilet kaydı bulunmuyor.
+                </td>
+            </tr>
+        `;
+        return;
+    }
+
+    tbody.innerHTML = '';
+
+    adminTickets.forEach(ticket => {
+        const row = document.createElement('tr');
+        row.className = 'border-t border-slate-100 hover:bg-slate-50';
+
+        row.innerHTML = `
+            <td class="px-5 py-4">
+                <p class="font-semibold attendee-name"></p>
+                <p class="text-xs text-slate-500 attendee-email"></p>
+            </td>
+            <td class="px-5 py-4 text-xs event-title"></td>
+            <td class="px-5 py-4 text-xs event-date"></td>
+            <td class="px-5 py-4">
+                <span class="ticket-status text-[10px] font-bold px-2.5 py-1 rounded-full"></span>
+            </td>
+        `;
+
+        row.querySelector('.attendee-name').textContent = ticket.name;
+        row.querySelector('.attendee-email').textContent = ticket.email;
+        row.querySelector('.event-title').textContent = ticket.title;
+        row.querySelector('.event-date').textContent = formatDate(ticket.event_date);
+
+        const status = row.querySelector('.ticket-status');
+
+        if (ticket.status === 'valid') {
+            status.textContent = 'AKTİF';
+            status.className += ' bg-emerald-50 text-emerald-700';
+        } else if (ticket.status === 'used') {
+            status.textContent = 'KULLANILDI';
+            status.className += ' bg-slate-100 text-slate-600';
+        } else {
+            status.textContent = 'İPTAL';
+            status.className += ' bg-rose-50 text-rose-700';
+        }
+
+        tbody.appendChild(row);
+    });
+}
+
+function updateAdminStats() {
+    if (!currentUser || currentUser.role !== 'admin') return;
+
+    const used = adminTickets.filter(t => t.status === 'used').length;
+
+    const totalCapacity = events.reduce(
+        (sum, event) => sum + Number(event.capacity),
+        0
+    );
+
+    const reserved = events.reduce(
+        (sum, event) => sum + Number(event.reserved_count),
+        0
+    );
+
+    document.getElementById('statEvents').textContent = events.length;
+    document.getElementById('statTickets').textContent = adminTickets.length;
+    document.getElementById('statUsed').textContent = used;
+    document.getElementById('statCapacity').textContent = Math.max(0, totalCapacity - reserved);
+}
+
+/* YENİ ETKİNLİK OLUŞTURMA */
+
+document.getElementById('eventForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    const data = getFormData(this);
+    data.capacity = Number(data.capacity);
+
+    try {
+        await api('events/create.php', 'POST', data);
+
+        this.reset();
+
+        showMessage('Etkinlik başarıyla oluşturuldu.', true);
+
+        await loadEvents();
+
+    } catch (error) {
+        showMessage(error.message);
+    }
+});
+
+/* BİLET DOĞRULAMA */
+
+async function verifyToken(token) {
+    if (!currentUser || !['admin', 'staff'].includes(currentUser.role)) {
+        showMessage('Bilet doğrulamak için yetkili hesap gereklidir.');
+        return false;
+    }
+
+    if (!token || isVerifying) return false;
+
+    isVerifying = true;
+
+    const result = document.getElementById('verifyResult');
+
+    result.classList.remove('hidden');
+    result.className = 'rounded-xl p-4 text-sm bg-slate-100 text-slate-700';
+    result.textContent = 'Bilet doğrulanıyor...';
+
+    try {
+        const response = await api(
+            'verify-ticket.php',
+            'POST',
+            { token: String(token).trim() }
+        );
+
+        result.className = 'rounded-xl p-4 text-sm bg-emerald-50 border border-emerald-200 text-emerald-800';
+
+        result.innerHTML = `
+            <div class="flex items-start gap-3">
+                <i data-lucide="check-circle-2" class="w-6 h-6 shrink-0"></i>
+                <div>
+                    <p class="font-bold">GİRİŞ ONAYLANDI</p>
+                    <p class="mt-1">${escapeHtml(response.message)}</p>
+                    <p class="mt-2 text-xs">Katılımcı: ${escapeHtml(response.ticket?.participant || '-')}</p>
+                    <p class="text-xs">Etkinlik: ${escapeHtml(response.ticket?.event || '-')}</p>
+                </div>
+            </div>
+        `;
+
+        if (window.lucide) lucide.createIcons();
+
+        document.getElementById('verifyForm').reset();
+
+        if (currentUser.role === 'admin') {
+            await loadAdminTickets();
+        }
+
+        return true;
+
+    } catch (error) {
+        result.className = 'rounded-xl p-4 text-sm bg-rose-50 border border-rose-200 text-rose-800';
+        result.textContent = error.message;
+
+        return false;
+
+    } finally {
+        isVerifying = false;
+    }
+}
+
+/* MANUEL TOKEN */
+
+document.getElementById('verifyForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    const data = getFormData(this);
+
+    await verifyToken(data.token);
+});
+
+/* QR KAMERA */
+
+async function startScanner() {
+    if (scannerRunning) return;
+
+    try {
+        if (!window.Html5Qrcode) {
+            throw new Error('QR okuyucu kütüphanesi yüklenemedi.');
+        }
+
+        if (!window.isSecureContext) {
+            throw new Error('Kamera kullanımı için HTTPS veya localhost gereklidir.');
+        }
+
+        if (!qrScanner) {
+            qrScanner = new Html5Qrcode('qr-reader');
+        }
+
+        await qrScanner.start(
+            { facingMode: 'environment' },
+            {
+                fps: 10,
+                qrbox: { width: 230, height: 230 }
+            },
+            async decodedText => {
+                if (isVerifying) return;
+
+                await stopScanner();
+                await verifyToken(decodedText);
+            },
+            () => {}
+        );
+
+        scannerRunning = true;
+
+        showMessage('Kamera başlatıldı. QR kodu taratabilirsiniz.', true);
+
+    } catch (error) {
+        showMessage(error.message || 'Kamera başlatılamadı.');
+    }
+}
+
+async function stopScanner() {
+    if (qrScanner && scannerRunning) {
+        try {
+            await qrScanner.stop();
+            qrScanner.clear();
+        } catch (error) {
+            console.error(error);
+        }
+
+        scannerRunning = false;
+    }
+}
+
+document.getElementById('startScanner').addEventListener('click', startScanner);
+document.getElementById('stopScanner').addEventListener('click', stopScanner);
+
+/* HTML GÜVENLİ METİN */
+
+function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, char => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    })[char]);
+}
+
+/* SAYFA BAŞLATMA */
+
+document.addEventListener('DOMContentLoaded', initializeApp);
 </script>
-</body></html>
+
+</body>
+</html>
