@@ -992,8 +992,8 @@ function openTicket(ticket) {
 
     new QRCode(qr, {
         text: ticket.token,
-        width: 180,
-        height: 180,
+        width: 260,
+        height: 260,
         colorDark: '#0f172a',
         colorLight: '#ffffff',
         correctLevel: QRCode.CorrectLevel.H
@@ -1228,7 +1228,7 @@ async function startScanner() {
             { facingMode: 'environment' },
             {
                 fps: 10,
-                qrbox: { width: 230, height: 230 }
+                qrbox: {}
             },
             async decodedText => {
                 if (isVerifying) return;
