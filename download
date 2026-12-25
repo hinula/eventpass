@@ -1,9 +1,0 @@
-.env
-.env.*
-!.env.example
-.DS_Store
-Thumbs.db
-vendor/
-node_modules/
-frontend/dist/
-*.log
