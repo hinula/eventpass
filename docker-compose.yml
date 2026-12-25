@@ -1,0 +1,23 @@
+services:
+  app:
+    build: { context: ., dockerfile: backend/Dockerfile }
+    ports: ["8080:80"]
+    environment:
+      DB_HOST: db
+      DB_NAME: eventpass
+      DB_USER: eventpass
+      DB_PASS: ${DB_PASS}
+      TOKEN_SECRET: ${TOKEN_SECRET}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      STAFF_PASSWORD: ${STAFF_PASSWORD}
+    depends_on: [db]
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: eventpass
+      MYSQL_USER: eventpass
+      MYSQL_PASSWORD: ${DB_PASS}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    volumes: ["dbdata:/var/lib/mysql"]
+volumes:
+  dbdata:
