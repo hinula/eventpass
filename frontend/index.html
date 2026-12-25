@@ -996,7 +996,7 @@ function openTicket(ticket) {
         height: 260,
         colorDark: '#0f172a',
         colorLight: '#ffffff',
-        correctLevel: QRCode.CorrectLevel.H
+        correctLevel: QRCode.CorrectLevel.M
     });
 
     document.getElementById('ticketModal').classList.remove('hidden');
@@ -1228,7 +1228,6 @@ async function startScanner() {
             { facingMode: 'environment' },
             {
                 fps: 10,
-                qrbox: {}
             },
             async decodedText => {
                 if (isVerifying) return;
