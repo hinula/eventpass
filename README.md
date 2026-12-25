@@ -1,61 +1,64 @@
 # EventPass: Etkinlik Yönetimi ve QR Bilet Doğrulama
-Arayüz: HTML, Tailwind, JavaScript. Backend: PHP 8.3 (Apache). Veritabanı: MySQL 8.4. Docker, Vercel, Railway.
-
+ 
+Web Programlama dersi projesi.
+ 
+**Teknolojiler:** HTML, Tailwind CSS, JavaScript, PHP 8.3 (Apache), MySQL 8.4, Docker, Vercel.
+ 
 ## Özellikler
-- **Katılımcı:** kayıt, giriş, etkinlik listesi, bilet alma, QR bilet
-- **Yönetici:** etkinlik oluşturma, istatistik, bilet kayıtları, bilet doğrulama
-- **Kapı görevlisi:** kamera veya elle token ile doğrulama
-
-## Klasörler
-    frontend/   index.html, config.js, vercel.json
-    backend/    api/ (uçlar), lib/ (altyapı), Dockerfile, start.sh
-    docker-compose.yml, baslat.bat, .env.example
-
-## 1. Bilgisayarda çalıştırma
-Gerekenler: Git, Docker Desktop, internet.
-
-1. `git clone DEPO-ADRESI` yazın ve klasöre girin.
-2. `.env.example` dosyasını `.env` adıyla kopyalayıp dört değeri de değiştirin.
-3. Windows: `baslat.bat`. Diğer sistemler: `docker compose up --build`.
-4. http://localhost:8080 adresini açın.
-
-Durdurma: `docker compose down`. Verileri de silme: `docker compose down -v` (DB_PASS değiştirirseniz gerekir).
-Hata görmek için: `docker compose logs app`.
-
+- **Katılımcı:** kayıt, giriş, etkinlik listesi, bilet alma, QR kodlu bilet
+- **Yönetici:** etkinlik oluşturma, istatistikler, bilet kayıtları, bilet doğrulama
+- **Kapı görevlisi:** kamerayla veya token girerek doğrulama
+ 
+## Klasör yapısı
+    frontend/index.html    arayüz
+    frontend/config.js     API adresi
+    frontend/vercel.json   Vercel yönlendirmesi
+    backend/api/           PHP API uçları
+    backend/lib/           veritabanı, oturum, güvenlik
+    backend/Dockerfile     Docker imajı
+    docker-compose.yml     uygulama ve veritabanı
+    baslat.bat             Windows'ta tek tıkla başlatma
+    .env.example           ayar şablonu
+ 
+## Kurulum ve çalıştırma
+**Gerekenler:** Docker Desktop ve internet bağlantısı.
+ 
+1. Docker Desktop'ı açın.
+2. **Windows:** `baslat.bat` dosyasına çift tıklayın.
+   **Diğer sistemler:** `cp .env.example .env` ve ardından `docker compose up --build -d`
+3. http://localhost:8080 adresini açın. İlk açılışta bir dakika beklemeniz gerekebilir.
+ 
+`.env` dosyası yoksa `baslat.bat` onu örnekten oluşturur. Gerçek kullanımda içindeki şifreleri değiştirin.
+ 
+| Komut | Görevi |
+|---|---|
+| `docker compose down` | durdurur |
+| `docker compose down -v` | durdurur ve tüm verileri siler |
+| `docker compose logs app` | hata kayıtlarını gösterir |
+ 
 ## Hesaplar
 | Rol | E-posta | Şifre |
 |---|---|---|
-| Yönetici | admin@eventpass.local | ADMIN_PASSWORD |
-| Görevli | gorevli@eventpass.local | STAFF_PASSWORD |
-| Katılımcı | siteden kayıt | en az 10 karakter |
-
-## 2. Backend ve veritabanını yayınlama (Railway)
-1. railway.com'da GitHub ile giriş yapın. Yeni projede **GitHub Repository** ile bu depoyu seçin.
-2. Projeye **Database > MySQL** ekleyin.
-3. Uygulama servisinde **Variables** bölümüne şunları girin:
-
-        RAILWAY_DOCKERFILE_PATH=backend/Dockerfile
-        PORT=8080
-        DB_HOST=${{MySQL.MYSQLHOST}}
-        DB_PORT=${{MySQL.MYSQLPORT}}
-        DB_NAME=${{MySQL.MYSQLDATABASE}}
-        DB_USER=${{MySQL.MYSQLUSER}}
-        DB_PASS=${{MySQL.MYSQLPASSWORD}}
-        TOKEN_SECRET=uzun-rastgele-bir-yazi
-        ADMIN_PASSWORD=guclu-sifre
-        STAFF_PASSWORD=guclu-sifre
-
-4. Deploy edin. **Settings > Networking > Generate Domain** ile adres alın (port 8080).
-
-Deneme süresi ve kredisi sınırlıdır; teslimden önce sitenin açık olduğunu kontrol edin.
-
-## 3. Arayüzü yayınlama (Vercel)
-1. `frontend/vercel.json` içindeki `BACKEND-ADRESINIZ.up.railway.app` yerine Railway adresini yazıp GitHub'a gönderin.
-2. vercel.com'da depoyu içe aktarın.
-3. **Root Directory** olarak `frontend` seçin, Framework **Other**, sonra Deploy.
-
-Vercel `/api` isteklerini Railway'e iletir; bu yüzden CORS ayarı gerekmez.
-
+| Yönetici | admin@eventpass.local | `.env` içindeki ADMIN_PASSWORD |
+| Görevli | gorevli@eventpass.local | `.env` içindeki STAFF_PASSWORD |
+| Katılımcı | siteden kayıt olunur | en az 10 karakter |
+ 
+## Telefondan erişim (Vercel)
+Arayüz Vercel'de, backend ve veritabanı bilgisayardaki Docker'da çalışır. Cloudflare Tunnel ikisini bağlar.
+ 
+1. Uygulama çalışırken: `docker run --rm cloudflare/cloudflared:latest tunnel --url http://host.docker.internal:8080`
+2. Çıkan `trycloudflare.com` adresini `frontend/vercel.json` içindeki `destination` alanına yazın (sonunda `/api/:path*` kalmalı).
+3. Değişikliği GitHub'a gönderin.
+4. Vercel'de depoyu içe aktarın, **Root Directory** olarak `frontend` seçin.
+ 
+Bilgisayar, Docker ve tunnel açık olmalıdır. Tunnel her başlatıldığında adres değişir.
+ 
+## Kullanım sırası
+1. Yönetici etkinlik oluşturur ve kontenjan belirler.
+2. Katılımcı kayıt olur ve bilet alır.
+3. Görevli QR kodu okutur: giriş onaylanır.
+4. Aynı bilet tekrar okutulursa reddedilir.
+ 
 ## API
 | Adres (/api/...) | Yetki |
 |---|---|
@@ -64,11 +67,12 @@ Vercel `/api` isteklerini Railway'e iletir; bu yüzden CORS ayarı gerekmez.
 | registrations/create.php, tickets/mine.php | katılımcı |
 | events/create.php, admin/tickets.php | yönetici |
 | verify-ticket.php | yönetici, görevli |
-
+ 
 ## Teknik anlatım
-1. **Benzersiz token/QR:** `random_bytes` ile üretilir, HMAC-SHA256 ile imzalanır, veritabanında UNIQUE'tir. Tarayıcı QR koda çevirir.
-2. **Kontenjan:** `reserved_count < capacity` koşullu güncelleme ve transaction; son koltuk iki kişiye satılamaz.
-3. **Doğrulama API'si:** bilet tek sorguda `valid` durumundan `used` durumuna geçer.
-4. **Güvenlik:** şifre özeti, HttpOnly oturum çerezi, CSRF token, rol kontrolü, hazırlanmış SQL sorguları.
-
-**Demo:** yönetici 1 kişilik etkinlik açar, katılımcı bilet alır, ikinci katılımcı "dolu" görür, görevli okutur (onay), tekrar okutur (kullanılmış).
+- **Benzersiz token/QR:** `random_bytes` ile üretilir, HMAC-SHA256 ile imzalanır ve veritabanında benzersizdir. Tarayıcı bunu QR koda çevirir.
+- **Kontenjan yönetimi:** `reserved_count < capacity` koşullu güncelleme ve transaction sayesinde son yer iki kişiye satılamaz.
+- **Bilet doğrulama API'si:** imza kontrol edilir, bilet tek sorguda `valid` durumundan `used` durumuna geçer.
+- **Güvenlik:** şifre özeti, HttpOnly oturum çerezi, CSRF token, rol kontrolü, hazırlanmış SQL sorguları.
+ 
+## Bilinen sınırlar
+Şifre sıfırlama yoktur. Kamera yalnızca `localhost` veya HTTPS adresinde çalışır.
