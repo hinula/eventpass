@@ -3,7 +3,7 @@ cd /d "%~dp0"
 where docker >nul 2>&1 || goto nodocker
 docker info >nul 2>&1 && goto ready
 echo Docker Desktop aciliyor, lutfen bekleyin...
-start "" "%ProgramFiles%\Docker\Docker\Docker Desktop.exe"
+docker desktop start
 set /a n=0
 :waitdocker
 timeout /t 5 >nul
