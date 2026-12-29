@@ -1,1 +1,1 @@
-{ "rewrites": [ { "source": "/api/:path*", "destination": "https://solved-championship-bathroom-formed.trycloudflare.com/api/:path*" } ] }
+{ "rewrites": [ { "source": "/api/:path*", "destination": "https://med-curves-generation-database.trycloudflare.com/api/:path*" } ] }
